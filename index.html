@@ -84,6 +84,20 @@ body[data-view="map"] :is(.top,#filters,details,#list,#count,#scam){display:none
 .leaflet-popup-content{direction:rtl;color:#061735}.leaflet-popup-content a{color:#0b3d91;margin-inline-end:8px}
 #chatBox{display:none}body[data-view="chat"] #chatBox{display:block}#chatList button{display:block;width:100%;margin:6px 0}#msgs img{max-width:100%}
 body[data-view="chat"] :is(.top,#filters,details,#list,#count,#scam){display:none!important}
+#roleTitle{font-weight:700;font-size:1.2rem}#filters:not(.open){display:none!important}
+body:not([data-view="home"]) :is(#roleTitle,#advBtn){display:none!important}
+body[data-role="tenant"] :is([data-go="add"],label:has(#onlymine)){display:none!important}
+body[data-role="owner"][data-view="home"] :is(.hero,.section-title,.top,#advBtn,#filters,[data-go="apt"],[data-go="shop"],#mapBtn,#scam){display:none!important}
+#vidBox{display:none}body[data-view="vid"] #vidBox{display:block}#qf{display:grid;gap:8px}body[data-role="tenant"] #qf{display:none}#vidFeed article{margin:12px 0}
+#reelsView{display:none!important}
+#vidFeed{height:82vh;overflow-y:auto;scroll-snap-type:y mandatory}
+#vidFeed article{min-height:82vh;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:6px}
+#vidFeed video,#vidFeed iframe{width:100%;height:55vh;border:0;background:#000;object-fit:contain;border-radius:16px}
+#roleTitle{text-align:center;border-radius:16px;padding:16px}
+body[data-role="tenant"] #roleTitle{background:#123a7a;border:2px solid #ffc928;color:#fff}
+body[data-role="owner"]{background:#06281f!important}
+body[data-role="owner"] #roleTitle{background:#0f6b4f;border:2px solid #7ee2b8;color:#fff}
+body[data-role="owner"] :is(nav.grid button,.bar,details){background:#0c3f30!important;border-color:#2f8f6d!important}
 #pageHead{display:none;align-items:center;gap:12px;margin:8px 0 16px}
 body[data-view]:not([data-view="home"]) #pageHead{display:flex}
 body[data-view]:not([data-view="home"]) :is(.hero,.section-title,.grid,#logoutBtn){display:none!important}
@@ -150,6 +164,7 @@ body:is([data-view="apt"],[data-view="shop"],[data-view="fav"]) details{display:
 <input name="phone" type="tel" required placeholder="رقم التواصل مع رمز الدولة (+…)">
 <label id="ph" hidden>صور العقار (حتى 3)<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
 <label id="vh" hidden>فيديو العقار (حتى 30 ميجابايت)<input name="video" type="file" accept="video/mp4,video/webm"></label>
+<label>🎥 فيديو قصير للعقار (حتى دقيقتين و30 ميجا)<input id="vfile" type="file" accept="video/*"></label>
 <input name="yt" type="url" pattern="https://.*" placeholder="رابط فيديو العقار من يوتيوب (اختياري ومجاني)">
 <input name="videoTitle" maxlength="70" placeholder="عنوان الفيديو (اختياري)">
 <textarea name="videoCaption" maxlength="240" placeholder="وصف قصير للفيديو (اختياري)"></textarea>
@@ -245,7 +260,7 @@ note.textContent=pts.length?'عقارات على الخريطة: '+pts.length:'�
 if(me){L.circleMarker(me,{radius:9}).addTo(layer);map.setView(me,13)}else if(pts.length)map.fitBounds(pts,{maxZoom:14,padding:[30,30]})}
 function render(){
 const t=$('type').value,q=$('q').value.trim(),m=+$('max').value;
-const rows=[...mine,...demo].filter(a=>(!t||a.type===t)&&(!+$('min').value||a.price>=+$('min').value)&&(!+$('mina').value||a.area>=+$('mina').value)&&(!$('fur').value||a.furnished===$('fur').value)&&(!$('elev').value||a.elevator===$('elev').value)&&(!$('per').value||(a.period||'شهري')===$('per').value)&&(!$('gov').value||a.gov===$('gov').value)&&(!+$('minr').value||+a.rooms>=+$('minr').value)&&(!$('onlymine').checked||own.includes(a.id))&&(!q||norm(a.place+' '+a.title).includes(norm(q)))&&(!m||a.price<=m)&&(!onlyVid||a.video)&&(!$('onlyfav').checked||fav.includes(a.id||a.title)));
+const rows=[...mine,...demo].filter(a=>(!t||a.type===t)&&(document.body.dataset.role!=='owner'||document.body.dataset.view!=='home'||a.ownerId===uid)&&(!+$('min').value||a.price>=+$('min').value)&&(!+$('mina').value||a.area>=+$('mina').value)&&(!$('fur').value||a.furnished===$('fur').value)&&(!$('elev').value||a.elevator===$('elev').value)&&(!$('per').value||(a.period||'شهري')===$('per').value)&&(!$('gov').value||a.gov===$('gov').value)&&(!+$('minr').value||+a.rooms>=+$('minr').value)&&(!$('onlymine').checked||own.includes(a.id))&&(!q||norm(a.place+' '+a.title).includes(norm(q)))&&(!m||a.price<=m)&&(!onlyVid||a.video)&&(!$('onlyfav').checked||fav.includes(a.id||a.title)));
 const o=+$('sort').value;if(o)rows.sort((x,y)=>o*(x.price-y.price));
 if(me){const km=a=>{const c=coords(a);return c?dist(me,c):1e9};rows.sort((x,y)=>km(x)-km(y))}
 rows.sort((x,y)=>!!y.featured-!!x.featured);
@@ -362,9 +377,11 @@ const btn=e.target.querySelector('.primary');btn.disabled=true;
 try{
 if(vid){say('جارٍ رفع الفيديو…');d.video=(await assets.upload(vid)).id}
 if(files.length){say('جارٍ رفع الصور…');d.photos=[];for(const f of files)d.photos.push(assets?(await assets.upload(f)).id:await shrink(f))}
-if(editing){delete d.at;d.approved=false;await db.doc('listings/'+editing).update(d)}else{const id=newId();
-await db.doc('listings/'+id).set({...d,ownerId:uid,approved:false});
+const vf=$('vfile').files[0];d.vparts=vf?Math.ceil(vf.size/7e5):(mine.find(a=>a.id===editing)?.vparts||0);let lid=editing;
+if(editing){delete d.at;d.approved=true;await db.doc('listings/'+editing).update(d)}else{const id=lid=newId();
+await db.doc('listings/'+id).set({...d,ownerId:uid,approved:true});
 own.push(id);keep('own',own)}
+if(vf)try{say('جارٍ رفع الفيديو، لا تغلق الصفحة…');for(let i=0;i<d.vparts;i++){say('جارٍ رفع الفيديو '+Math.round(i/d.vparts*100)+'٪، لا تغلق الصفحة…');const u=new Uint8Array(await vf.slice(i*7e5,(i+1)*7e5).arrayBuffer());await db.doc('listings/'+lid+'/video/'+i).set({b:firebase.firestore.Blob.fromUint8Array(u),type:vf.type})}say('نُشر الإعلان والفيديو.')}catch(x){alert('نُشر الإعلان لكن تعذّر رفع الفيديو.')}
 e.target.reset();e.target.closest('details').open=false;
 $('gov').value=$('type').value=$('q').value=$('max').value=$('minr').value='';say(editing?'حُفظت التعديلات.':'نُشر الإعلان.');editing=null;btn.textContent='انشر الإعلان';render();
 }catch(x){say('لم يُنشر الإعلان. تحقق من صلاحيتك ومن حجم الصور.')}
@@ -443,6 +460,36 @@ if(a.ownerId===uid)d.append(btn('📊 الإحصاءات',async e=>{const b=e.ta
 if(isAdmin())for(const [k,t] of [['approved','الموافقة'],['verified','التوثيق'],['featured','التمييز']])d.append(btn((a[k]?'إلغاء ':'✔ ')+t,()=>L.update({[k]:!a[k]})));
 c.append(d)};
 new MutationObserver(()=>render()).observe($('adminBox'),{attributes:true,attributeFilter:['hidden']});
+</script>
+<p id="roleTitle"></p><button type="button" id="advBtn">🔎 بحث متقدم</button>
+<script>
+{const t=$('roleTitle'),g=document.querySelector('nav.grid');g.before(t,$('adminBox'));$('filters').before($('advBtn'));
+$('advBtn').onclick=()=>$('filters').classList.toggle('open');
+$('vfile').onchange=e=>{const i=e.target,f=i.files[0];if(!f)return;const no=m=>{alert(m);i.value=''};if(f.size>30*1024*1024)return no('الفيديو أكبر من 30 ميجا. صوّره بجودة أقل أو أقصر.');const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{URL.revokeObjectURL(v.src);if(v.duration>121)no('مدة الفيديو أطول من دقيقتين.')};v.src=URL.createObjectURL(f)};
+const ar=applyRole;applyRole=()=>{ar();document.body.dataset.role=currentRole;t.textContent=currentRole==='owner'?'🏠 لوحة المالك: إعلاناتك':'🔑 ابحث عن سكنك أو محلك'};
+new MutationObserver(()=>render()).observe(document.body,{attributes:true,attributeFilter:['data-view','data-role']});
+const ex=extras;extras=(c,a)=>{ex(c,a);if(!a.vparts||!db)return;c.append(btn('▶ شاهد فيديو العقار',async e=>{const b=e.target;b.textContent='جارٍ التحميل…';try{const parts=[];let type='video/mp4';for(let i=0;i<a.vparts;i++){const x=(await db.doc('listings/'+a.id+'/video/'+i).get()).data();type=x.type||type;parts.push(x.b.toUint8Array())}const v=document.createElement('video');v.controls=true;v.playsInline=true;v.style.width='100%';v.src=URL.createObjectURL(new Blob(parts,{type}));v.loop=true;b.replaceWith(v);if(document.body.dataset.view==='vid')v.play().catch(()=>{})}catch(x){b.textContent='تعذّر تحميل الفيديو'}}))};}
+</script>
+<section id="vidBox"><form id="qf"><h3>🎥 أضف فيديو عقارك</h3><input name="file" type="file" accept="video/*" required aria-label="الفيديو"><select name="type"><option>شقة</option><option>محل</option></select><select name="gov" required></select><input name="place" required placeholder="المدينة والحي"><input name="area" type="number" min="1" required placeholder="المساحة م²"><input name="price" type="number" min="1" required placeholder="الإيجار الشهري"><input name="phone" type="tel" required placeholder="رقم التواصل"><button class="primary">⬆️ ارفع الفيديو</button><p id="qmsg" role="status"></p></form><div id="vidFeed"></div></section>
+<script>
+{const q=$('qf'),m=$('qmsg');q.elements.gov.innerHTML=$('f').elements.gov.innerHTML;
+q.elements.file.onchange=$('vfile').onchange;
+showReels=()=>{};
+q.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(q)),f=q.elements.file.files[0],b=q.querySelector('button');if(!db||!f)return;delete d.file;b.disabled=true;
+const id=newId(),ref=db.doc('listings/'+id),n=Math.ceil(f.size/7e5);
+try{await ref.set({...d,title:d.type+' في '+d.place,area:+d.area,price:+d.price,at:Date.now(),ownerId:uid,approved:true,vparts:0});
+for(let i=0;i<n;i++){m.textContent='جارٍ الرفع '+Math.round(i/n*100)+'٪، لا تغلق الصفحة…';const u=new Uint8Array(await f.slice(i*7e5,(i+1)*7e5).arrayBuffer());await db.doc('listings/'+id+'/video/'+i).set({b:firebase.firestore.Blob.fromUint8Array(u),type:f.type})}
+await ref.update({vparts:n,approved:true});q.reset();m.textContent='تم رفع الفيديو ✔ وهو ظاهر للجميع الآن.'}
+catch(x){await ref.delete().catch(()=>{});m.textContent='تعذّر رفع الفيديو. تأكد من الإنترنت ومن قاعدة الفيديو في Firebase.'}b.disabled=false};
+let sig='';
+const io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target,v=c.querySelector('video');if(e.intersectionRatio<0.6){if(v)v.pause();return}if(v){v.play().catch(()=>{});return}const b=[...c.querySelectorAll('button')].find(x=>x.textContent.startsWith('▶'));if(b&&!b.dataset.on){b.dataset.on=1;b.click()}}),{threshold:[0,0.6]});
+$('vidFeed').addEventListener('play',e=>$('vidFeed').querySelectorAll('video').forEach(v=>{if(v!==e.target)v.pause()}),true);
+new MutationObserver(()=>{if(document.body.dataset.view!=='vid')$('vidFeed').querySelectorAll('video').forEach(v=>v.pause())}).observe(document.body,{attributes:true,attributeFilter:['data-view']});
+const draw=()=>{const list=mine.filter(a=>a.vparts||a.yt),s=list.map(a=>a.id+a.vparts+a.approved+a.price+isAdmin()).join();if(s===sig)return;sig=s;
+$('vidFeed').replaceChildren(...list.map(a=>{const c=document.createElement('article');c.append(el('h3',a.title),el('p',(a.gov||'')+' • '+a.price+' جنيه'));extras(c,a);if(a.phone)c.append(contact(a.phone));
+const y=/(?:youtu\.be\/|shorts\/|v=)([\w-]{11})/.exec(a.yt||'');if(y&&!a.vparts){const f=document.createElement('iframe');f.src='https://www.youtube.com/embed/'+y[1];f.allowFullscreen=true;f.loading='lazy';c.prepend(f)}
+io.observe(c);return c}));if(!list.length)$('vidFeed').append(el('p','لا توجد فيديوهات بعد.'))};
+const rn=render;render=()=>{rn();draw()};draw();}
 </script>
 <script>
 (()=>{
