@@ -87,7 +87,7 @@ body[data-view="chat"] :is(.top,#filters,details,#list,#count,#scam){display:non
 #roleTitle{font-weight:700;font-size:1.2rem}#filters:not(.open){display:none!important}
 body:not([data-view="home"]) :is(#roleTitle,#advBtn){display:none!important}
 body[data-role="tenant"] :is([data-go="add"],label:has(#onlymine)){display:none!important}
-body[data-role="owner"][data-view="home"] :is(.hero,.section-title,.top,#advBtn,#filters,[data-go="apt"],[data-go="shop"],#mapBtn,#scam){display:none!important}
+body[data-role="owner"][data-view="home"] :is(.hero,.section-title,#advBtn,#filters,[data-go="apt"],[data-go="shop"],#mapBtn,#scam){display:none!important}
 #vidBox{display:none}body[data-view="vid"] #vidBox{display:block}#qf{display:grid;gap:8px}body[data-role="tenant"] #qf{display:none}#vidFeed article{margin:12px 0}
 #reelsView{display:none!important}
 #vidFeed{height:82vh;overflow-y:auto;scroll-snap-type:y mandatory}
@@ -95,9 +95,14 @@ body[data-role="owner"][data-view="home"] :is(.hero,.section-title,.top,#advBtn,
 #vidFeed video,#vidFeed iframe{width:100%;height:55vh;border:0;background:#000;object-fit:contain;border-radius:16px}
 #roleTitle{text-align:center;border-radius:16px;padding:16px}
 body[data-role="tenant"] #roleTitle{background:#123a7a;border:2px solid #ffc928;color:#fff}
-body[data-role="owner"]{background:#06281f!important}
-body[data-role="owner"] #roleTitle{background:#0f6b4f;border:2px solid #7ee2b8;color:#fff}
-body[data-role="owner"] :is(nav.grid button,.bar,details){background:#0c3f30!important;border-color:#2f8f6d!important}
+#meBox{display:none}body[data-view="me"] #meBox{display:block;padding:0 12px}
+body[data-view="me"] :is(.top,#filters,details:not(.help),#list,#count,#scam){display:none!important}
+body[data-view="me"] #meBox .help{display:block!important}
+body[data-view="me"] #meSet :is(#roleBtn,#logoutBtn,#support){display:block!important}
+body[data-view="me"] #meSet [hidden]{display:none!important}
+body:not([data-view="me"]) #meSet{display:none}
+.rows button,.rows a{display:block;width:100%;box-sizing:border-box;text-align:start;margin:0 0 8px;padding:14px}
+.bar{grid-template-columns:repeat(6,1fr)!important}.bar button{min-width:0;font-size:.75rem}#meBtn span{display:block}
 #pageHead{display:none;align-items:center;gap:12px;margin:8px 0 16px}
 body[data-view]:not([data-view="home"]) #pageHead{display:flex}
 body[data-view]:not([data-view="home"]) :is(.hero,.section-title,.grid,#logoutBtn){display:none!important}
@@ -105,7 +110,18 @@ body[data-view="vid"] :is(.top,#filters,details,#list,#count){display:none!impor
 body[data-view="add"] :is(.top,#filters,#list,#count,#reqBox){display:none!important}
 body[data-view="req"] :is(.top,#filters,#list,#count,details[data-role-only="owner"]){display:none!important}
 body:is([data-view="apt"],[data-view="shop"],[data-view="fav"]) details{display:none!important}
+
+/* تطويرات شاغر - الحفاظ على الهوية البصرية الحالية */
+.feature-panel{background:linear-gradient(145deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:var(--shadow)}
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.feature-grid>*{min-width:0}.feature-panel h3{margin:0 0 10px;color:var(--brand)}
+.feature-panel small,.muted{color:var(--mute)}.status-pill{display:inline-block;padding:3px 10px;border-radius:20px;background:#ffc62920;border:1px solid #ffc62988;color:var(--brand);font-weight:800;font-size:.82rem}
+.feature-panel .primary{width:100%}.inline-actions{display:flex;flex-wrap:wrap;gap:8px}.inline-actions button{flex:1}
+@media(max-width:520px){.feature-grid{grid-template-columns:1fr}}
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#081b40">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 </head>
@@ -141,8 +157,10 @@ body:is([data-view="apt"],[data-view="shop"],[data-view="fav"]) details{display:
 <button type="button" id="nearBtn">📍 الأقرب إليّ</button>
 <input id="max" type="number" min="0" aria-label="أقصى إيجار" placeholder="أقصى إيجار شهري">
 <input id="minr" type="number" min="0" aria-label="أقل عدد غرف" placeholder="أقل عدد غرف">
+<input id="maxa" type="number" min="0" aria-label="أقصى مساحة" placeholder="أقصى مساحة م²">
 <label><input id="onlymine" type="checkbox"> إعلاناتي</label>
 <label><input id="onlyfav" type="checkbox" style="width:auto"> المفضلة فقط</label>
+<button type="button" id="saveSearchBtn">🔔 احفظ البحث ونبّهني بالعقارات الجديدة</button>
 </div>
 <details data-role-only="owner"><summary>أضف عقارًا للإيجار</summary>
 <form id="f">
@@ -156,8 +174,14 @@ body:is([data-view="apt"],[data-view="shop"],[data-view="fav"]) details{display:
 <input name="area" type="number" min="1" required placeholder="المساحة (م²)">
 <input name="rooms" type="number" min="0" placeholder="عدد الغرف (اختياري)">
 <input name="floor" placeholder="الدور (مثال: الأرضي، الثالث)">
+<input name="bathrooms" type="number" min="0" placeholder="عدد الحمامات (اختياري)">
+<input name="kitchen" placeholder="المطبخ (اختياري)">
+<input name="utilities" placeholder="المرافق والعدادات (اختياري)">
+<select name="contract" aria-label="نوع العقد"><option value="">نوع العقد (اختياري)</option><option>إيجار جديد</option><option>قانون قديم</option><option>إيجار مفروش قصير المدة</option></select>
+<select name="negotiable" aria-label="قابلية التفاوض"><option value="لا">السعر غير قابل للتفاوض</option><option value="نعم">السعر قابل للتفاوض</option></select>
 <select name="furnished" aria-label="الفرش"><option value="">الفرش (اختياري)</option><option>مفروش</option><option>غير مفروش</option></select>
 <select name="elevator" aria-label="الأسانسير"><option value="">الأسانسير (اختياري)</option><option>يوجد أسانسير</option><option>لا يوجد أسانسير</option></select>
+<input name="commission" type="number" min="0" placeholder="عمولة السمسار إن وجدت">
 <input name="deposit" type="number" min="0" placeholder="مبلغ التأمين (اختياري)">
 <input name="price" type="number" min="1" required placeholder="قيمة الإيجار">
 <select name="period" aria-label="مدة الإيجار"><option>شهري</option><option>سنوي</option></select>
@@ -192,6 +216,9 @@ body:is([data-view="apt"],[data-view="shop"],[data-view="fav"]) details{display:
 <a id="support" target="_blank" rel="noopener" hidden>💬 تواصل مع الإدارة</a>
 <button type="button" id="roleBtn" hidden>🔄 تغيير نوع الحساب</button>
 <button type="button" id="logoutBtn" hidden>تسجيل الخروج</button>
+
+
+
 </main>
 <nav class="bar"><button type="button" data-go="home"><span aria-hidden="true">🏠</span>الرئيسية</button><button type="button" data-go="vid"><span aria-hidden="true">▶</span>الفيديوهات</button><button type="button" data-go="fav"><span aria-hidden="true">⭐</span>المفضلة</button><button type="button" data-go="add"><span aria-hidden="true">➕</span>إضافة</button><button type="button" data-go="req"><span aria-hidden="true">📝</span>الطلبات</button></nav>
 
@@ -209,6 +236,8 @@ const USE_STORAGE=false;
 <script>
 // ضع رقم واتساب الإدارة هنا بالصيغة الدولية دون + (مثال: 2010xxxxxxxx)
 const ADMIN_WHATSAPP='';
+// الفيديوهات والإعلانات تُنشر مباشرة دون انتظار مراجعة المدير. أضف بريد المدير/المديرين هنا قبل النشر العام. لا تمنح صلاحية الإدارة لكل المستخدمين.
+const ADMIN_EMAILS=[];
 if(ADMIN_WHATSAPP){const s=document.getElementById('support');s.href='https://wa.me/'+ADMIN_WHATSAPP;s.hidden=false}
 const demo=[];
 let uid=null,onlyVid=false,mine=[],db=null,assets=null,currentRole=null,reelItems=[],activeCommentListing=null,reelObserver=null;
@@ -245,7 +274,7 @@ try{await db.doc('listings/'+a.id).delete()}catch(x){say('لم يُحذف الإ
 c.append(d)}
 const norm=t=>String(t).toLowerCase().replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 let editing=null;
-function edit(a){editing=a.id;const f=$('f');f.reset();for(const k of ['type','title','gov','map','place','area','rooms','floor','furnished','elevator','deposit','price','period','yt','phone'])f.elements[k].value=a[k]??'';f.querySelector('.primary').textContent='حفظ التعديلات';window.setView&&setView('add');const d=f.closest('details');d.open=true;d.scrollIntoView()}
+function edit(a){editing=a.id;const f=$('f');f.reset();for(const k of ['type','title','gov','map','place','area','rooms','floor','furnished','elevator','commission','deposit','price','period','yt','phone'])f.elements[k].value=a[k]??'';f.querySelector('.primary').textContent='حفظ التعديلات';window.setView&&setView('add');const d=f.closest('details');d.open=true;d.scrollIntoView()}
 let me=null,map=null,layer=null;
 function coords(a){const m=/(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/.exec(a.map||'');return m?[+m[1],+m[2]]:null}
 function dist(a,b){const k=Math.PI/180,x=(b[1]-a[1])*k*Math.cos((a[0]+b[0])*k/2),y=(b[0]-a[0])*k;return Math.hypot(x,y)*6371}
@@ -254,7 +283,7 @@ function drawMap(){const note=$('mapNote');if(!window.L){note.textContent='تع�
 if(!map){map=L.map('map').setView([30.04,31.24],6);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map)}
 map.invalidateSize();layer.clearLayers();const pts=[];
 for(const a of mine){const c=coords(a);if(!c||(a.status||'متاح')==='مؤجَّر')continue;pts.push(c);
-const tag=el('span',a.price+' ج','pin'),box=el('div','');box.append(el('strong',a.title),el('p',a.type+' • '+a.area+' م² • '+a.price+(a.period==='سنوي'?' سنويًا':' شهريًا')));if(a.phone)box.append(contact(a.phone));box.append(link('الاتجاهات',a.map));
+const tag=el('span',a.price+' ج','pin'),box=el('div','');box.append(el('strong',a.title),el('p',a.type+' • '+a.area+' م² • '+a.price+(a.period==='سنوي'?' سنويًا':' شهريًا')));if(a.phone)box.append(contact(a.phone));if(/^https:\/\//.test(a.map||''))box.append(link('الاتجاهات',a.map));
 L.marker(c,{icon:L.divIcon({html:tag,className:'',iconSize:null})}).bindPopup(box).addTo(layer)}
 note.textContent=pts.length?'عقارات على الخريطة: '+pts.length:'لا توجد عقارات محدد موقعها بعد.';
 if(me){L.circleMarker(me,{radius:9}).addTo(layer);map.setView(me,13)}else if(pts.length)map.fitBounds(pts,{maxZoom:14,padding:[30,30]})}
@@ -354,7 +383,7 @@ $('nearBtn').addEventListener('click',()=>{if(me){me=null;$('nearBtn').textConte
 $('aroundBtn').addEventListener('click',()=>locate(drawMap));
 $('roleBtn').addEventListener('click',async()=>{if(!db||!uid)return;const role=currentRole==='owner'?'tenant':'owner';if(!confirm(role==='owner'?'تغيير حسابك إلى مالك؟':'تغيير حسابك إلى مستأجر؟'))return;
 try{await db.doc('users/'+uid).set({role},{merge:true});currentRole=role;applyRole();say(role==='owner'?'حسابك الآن: مالك.':'حسابك الآن: مستأجر.')}catch(e){say('تعذّر تغيير نوع الحساب.')}});
-function startAdmin(){let reps=[],reqs=[];
+function startAdmin(){if(!window.isShagherAdmin){$('adminBox').hidden=true;return}let reps=[],reqs=[];
 const draw=()=>{const box=$('adminList');box.replaceChildren();
 const row=(text,label,path)=>{const d=document.createElement('article');d.append(el('p',text),btn(label,async()=>{if(!confirm(label+'؟'))return;try{await db.doc(path).delete()}catch(e){say('تعذّر الحذف.')}}));box.append(d)};
 box.append(el('h2','كل الإعلانات ('+mine.length+')'));mine.forEach(a=>row(a.title+' — '+a.place+' — '+a.phone,'حذف الإعلان','listings/'+a.id));
@@ -379,7 +408,7 @@ if(vid){say('جارٍ رفع الفيديو…');d.video=(await assets.upload(vi
 if(files.length){say('جارٍ رفع الصور…');d.photos=[];for(const f of files)d.photos.push(assets?(await assets.upload(f)).id:await shrink(f))}
 const vf=$('vfile').files[0];d.vparts=vf?Math.ceil(vf.size/7e5):(mine.find(a=>a.id===editing)?.vparts||0);let lid=editing;
 if(editing){delete d.at;d.approved=true;await db.doc('listings/'+editing).update(d)}else{const id=lid=newId();
-await db.doc('listings/'+id).set({...d,ownerId:uid,approved:true});
+await db.doc('listings/'+id).set({...d,ownerId:uid,approved:true,videoPublishedAt:Date.now()});
 own.push(id);keep('own',own)}
 if(vf)try{say('جارٍ رفع الفيديو، لا تغلق الصفحة…');for(let i=0;i<d.vparts;i++){say('جارٍ رفع الفيديو '+Math.round(i/d.vparts*100)+'٪، لا تغلق الصفحة…');const u=new Uint8Array(await vf.slice(i*7e5,(i+1)*7e5).arrayBuffer());await db.doc('listings/'+lid+'/video/'+i).set({b:firebase.firestore.Blob.fromUint8Array(u),type:vf.type})}say('نُشر الإعلان والفيديو.')}catch(x){alert('نُشر الإعلان لكن تعذّر رفع الفيديو.')}
 e.target.reset();e.target.closest('details').open=false;
@@ -417,6 +446,8 @@ await new Promise(ok=>{const u=auth.onAuthStateChanged(x=>{if(x&&!x.isAnonymous)
 $('googleBtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{$('loginError').textContent='تعذّر تسجيل الدخول. افتح الرابط في متصفح Chrome وحاول مجددًا. ('+e.code+')'})});
 $('logoutBtn').hidden=false;$('logoutBtn').onclick=()=>auth.signOut().then(()=>location.reload());
 uid=auth.currentUser.uid;
+window.isShagherAdmin=ADMIN_EMAILS.map(x=>x.toLowerCase()).includes((auth.currentUser.email||'').toLowerCase());
+$('adminBox').hidden=!window.isShagherAdmin;
 db=firebase.firestore();
 const profile=await db.doc('users/'+uid).get();
 if(profile.exists&&['owner','tenant'].includes(profile.data().role)){currentRole=profile.data().role;applyRole()}else{$('roleGate').classList.add('show')}
@@ -435,7 +466,7 @@ $('reqs').replaceChildren(...s.docs.map(d=>{const r=d.data(),c=document.createEl
 <section id="chatBox"><div id="chatList"></div><div id="thread" hidden><div id="msgs"></div><form id="cf"><input name="text" maxlength="1000" placeholder="اكتب رسالتك"><input name="img" type="file" accept="image/*" aria-label="صورة"><button class="primary">إرسال</button></form><button type="button" id="blockBtn">🚫 حظر</button><button type="button" id="repBtn">إبلاغ</button></div></section>
 <script>
 let chats=[],cur=null,stop=null,unsubChats=false;
-const isAdmin=()=>!$('adminBox').hidden;
+const isAdmin=()=>!!window.isShagherAdmin;
 function watchListings(ok,err){db.collection('listings').onSnapshot(ok,()=>{let a=[],b=[];const go=()=>ok({docs:[...new Map([...a,...b].map(d=>[d.id,d])).values()]});db.collection('listings').where('approved','==',true).onSnapshot(s=>{a=s.docs;go()},err);db.collection('listings').where('ownerId','==',uid).onSnapshot(s=>{b=s.docs;go()},err)});watchChats()}
 function watchChats(){if(unsubChats)return;unsubChats=true;db.collection('chats').where('members','array-contains',uid).onSnapshot(s=>{chats=s.docs.map(d=>({...d.data(),id:d.id})).sort((x,y)=>y.at-x.at);drawChats()},()=>{})}
 const seen=c=>{try{return +localStorage.getItem('seen-'+c)||0}catch(e){return 0}};
@@ -449,7 +480,7 @@ $('blockBtn').onclick=async()=>{if(!confirm('حظر هذا المستخدم؟'))
 $('repBtn').onclick=async()=>{await db.doc('reports/'+newId()).set({listing:cur.listing,chat:cur.id,user:other()});say('وصل البلاغ.')};
 const base=extras;
 extras=(c,a)=>{base(c,a);if(!a.id||!db)return;const d=el('div','','acts'),L=db.collection('listings').doc(a.id);
-if(a.featured)c.prepend(el('p','⭐ إعلان مميز'));if(a.verified)c.prepend(el('p','✅ مالك موثّق'));if(!a.approved)c.prepend(el('p','⏳ بانتظار مراجعة الإدارة'));
+if(a.featured)c.prepend(el('p','⭐ إعلان مميز'));if(a.verified)c.prepend(el('p','✅ مالك موثّق'));if(!a.approved)c.prepend(el('p','الإعلان غير منشور حاليًا'));
 if(/^https:\/\//.test(a.yt||''))d.append(link('▶ مشاهدة الفيديو',a.yt));
 if(a.ownerId!==uid){const start=async msg=>{const ch={id:a.id+'_'+uid,members:[uid,a.ownerId],listing:a.id,title:a.title};try{if(msg)await send(ch,msg);openChat(ch)}catch(x){say('تعذّر فتح المحادثة.')}};
 d.append(btn('💬 مراسلة المالك',()=>start(chats.some(x=>x.id===a.id+'_'+uid)?'':'مرحبًا، هل العقار متاح؟')),btn('📅 طلب معاينة',()=>{const w=prompt('اكتب اليوم والوقت المناسبين للمعاينة');if(w)start('طلب معاينة: '+w)}));
@@ -477,9 +508,9 @@ q.elements.file.onchange=$('vfile').onchange;
 showReels=()=>{};
 q.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(q)),f=q.elements.file.files[0],b=q.querySelector('button');if(!db||!f)return;delete d.file;b.disabled=true;
 const id=newId(),ref=db.doc('listings/'+id),n=Math.ceil(f.size/7e5);
-try{await ref.set({...d,title:d.type+' في '+d.place,area:+d.area,price:+d.price,at:Date.now(),ownerId:uid,approved:true,vparts:0});
+try{await ref.set({...d,title:d.type+' في '+d.place,area:+d.area,price:+d.price,at:Date.now(),ownerId:uid,approved:true,videoPublishedAt:Date.now(),vparts:0});
 for(let i=0;i<n;i++){m.textContent='جارٍ الرفع '+Math.round(i/n*100)+'٪، لا تغلق الصفحة…';const u=new Uint8Array(await f.slice(i*7e5,(i+1)*7e5).arrayBuffer());await db.doc('listings/'+id+'/video/'+i).set({b:firebase.firestore.Blob.fromUint8Array(u),type:f.type})}
-await ref.update({vparts:n,approved:true});q.reset();m.textContent='تم رفع الفيديو ✔ وهو ظاهر للجميع الآن.'}
+await ref.update({vparts:n,approved:true,videoPublishedAt:Date.now()});q.reset();m.textContent='تم رفع الفيديو ✔ وهو ظاهر للجميع الآن.'}
 catch(x){await ref.delete().catch(()=>{});m.textContent='تعذّر رفع الفيديو. تأكد من الإنترنت ومن قاعدة الفيديو في Firebase.'}b.disabled=false};
 let sig='';
 const io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target,v=c.querySelector('video');if(e.intersectionRatio<0.6){if(v)v.pause();return}if(v){v.play().catch(()=>{});return}const b=[...c.querySelectorAll('button')].find(x=>x.textContent.startsWith('▶'));if(b&&!b.dataset.on){b.dataset.on=1;b.click()}}),{threshold:[0,0.6]});
@@ -493,7 +524,7 @@ const rn=render;render=()=>{rn();draw()};draw();}
 </script>
 <script>
 (()=>{
-const names={chat:'💬 المحادثات',map:'🗺️ الخريطة',apt:'🏢 الشقق',shop:'🏪 المحلات',vid:'🎬 الفيديوهات',fav:'⭐ المفضلة',add:'➕ أضف عقارك',req:'📝 طلبات المستأجرين'};
+const names={me:'👤 حسابي',chat:'💬 المحادثات',map:'🗺️ الخريطة',apt:'🏢 الشقق',shop:'🏪 المحلات',vid:'🎬 الفيديوهات',fav:'⭐ المفضلة',add:'➕ أضف عقارك',req:'📝 طلبات المستأجرين'};
 const head=document.createElement('div');head.id='pageHead';head.innerHTML='<button type="button">→ رجوع</button><h2></h2>';
 document.querySelector('main').prepend(head);
 function apply(v){document.body.dataset.view=v;head.querySelector('h2').textContent=names[v]||'';scrollTo(0,0)}
@@ -505,5 +536,119 @@ addEventListener('popstate',e=>{const v=(e.state&&e.state.v)||'home';const b=doc
 history.replaceState({v:'home'},'');apply('home');
 })();
 </script>
+<section id="meBox"><article id="meInfo"></article><h3>نشاطي</h3><div id="meAct" class="rows"></div><h3>الإعدادات والمساعدة</h3><div id="meSet" class="rows"></div>
+<details class="help"><summary>❓ المساعدة</summary><p>للنشر: غيّر نوع حسابك إلى مالك ثم اضغط «أضف عقارك».</p><p>للتواصل مع مالك: اضغط «مراسلة المالك» أو «طلب معاينة» في الإعلان.</p></details>
+<details class="help"><summary>🔒 الخصوصية والأمان</summary><p>بيانات التواصل ومعلومات العقار تظهر وفق إعدادات الإعلان وصلاحيات التطبيق. مستندات التوثيق ليست جزءًا من الإعلان. لا تدفع أي مبلغ قبل المعاينة، ولا ترسل رموز التحقق لأحد.</p></details><section id="shagherHub" class="feature-panel" aria-label="مركز خدمات شاغر">
+ <h2 class="section-title">مركز خدمات شاغر</h2>
+ <div class="feature-grid">
+  <div><h3>🏢 حساب فرد أو مكتب عقاري</h3><p class="muted">يمكن للمالك العمل بصفته فردًا أو مكتبًا/شركة عقارية، مع ملف تعريفي مستقل.</p>
+   <select id="accountKind"><option value="individual">حساب فردي</option><option value="business">مكتب أو شركة عقارية</option></select>
+   <input id="businessName" maxlength="100" placeholder="اسم المكتب أو الشركة" hidden>
+   <input id="businessLicense" maxlength="80" placeholder="رقم السجل/الترخيص (اختياري)" hidden>
+   <button type="button" class="primary" id="saveBusiness">حفظ نوع الحساب</button>
+  </div>
+  <div hidden><h3>🛡️ التوثيق التدريجي</h3><p class="muted">ابدأ بتأكيد رقم الهاتف، ثم أرسل بيانات الهوية/الملكية للإدارة عند جاهزيتك. لا تظهر مستنداتك للعامة.</p>
+   <input id="verifyPhone" type="tel" placeholder="رقم الهاتف بصيغة دولية +20...">
+   <div id="recaptcha-container"></div>
+   <button type="button" id="sendOtp">إرسال رمز تأكيد الهاتف</button>
+   <input id="otpCode" inputmode="numeric" placeholder="رمز التحقق" hidden>
+   <button type="button" id="confirmOtp" hidden>تأكيد الرقم</button>
+   <p id="verifyStatus" class="muted" aria-live="polite">حالة التوثيق: غير مكتمل</p>
+  </div>
+ </div>
+ <div class="feature-grid" style="margin-top:14px">
+  <div><h3>📅 مواعيد المعاينة</h3><p class="muted">تابع طلبات المعاينة الواردة والصادرة من مكان واحد.</p><div id="appointmentsList">ستظهر مواعيدك هنا بعد تسجيل الدخول.</div></div>
+  <div><h3>🔔 عمليات البحث المحفوظة</h3><p class="muted">احتفظ ببحثك لتعود إليه بسرعة وتستقبل تنبيهًا عند ظهور إعلان مطابق.</p><div id="savedSearches">لا توجد عمليات بحث محفوظة بعد.</div></div>
+ </div>
+ <div class="feature-grid" style="margin-top:14px">
+  <div><h3>📊 أداء إعلاناتي</h3><div id="ownerStats" class="muted">إحصائيات المشاهدات والاهتمامات تظهر هنا.</div></div>
+  <div><h3>🏷️ مركز الثقة</h3><p class="muted">التقييمات والبلاغات والتوثيق تساعد على بناء تعامل أكثر أمانًا. لا تدفع قبل المعاينة والتحقق من الصفة القانونية.</p><span class="status-pill">حماية المستخدمين</span></div>
+ </div>
+</section>
+</section>
+<script>
+{const go=v=>{showReels(false);setView(v)};
+const row=(box,text,fn)=>{const b=btn(text+'  ‹',fn);$(box).append(b);return b};
+const list=k=>{go('home');$(k).checked=true;$(k==='onlyfav'?'onlymine':'onlyfav').checked=false;render();$('list').scrollIntoView()};
+row('meAct','🏠 إعلاناتي',()=>list('onlymine'));
+row('meAct','⭐ المفضلة',()=>document.querySelector('.bar [data-go=fav]').click());
+row('meAct','💬 المحادثات',()=>$('chatBtn').click());
+row('meAct','📝 الطلبات',()=>document.querySelector('.bar [data-go=req]').click());
+$('meSet').append($('roleBtn'));
+row('meSet','📤 شارك التطبيق',async()=>{const url=location.origin+location.pathname;try{if(navigator.share)await navigator.share({title:'شاغر للإيجار',url});else{await navigator.clipboard.writeText(url);alert('تم نسخ الرابط.')}}catch(e){}});
+$('meSet').append($('support'),$('logoutBtn'));
+const b=document.createElement('button');b.type='button';b.id='meBtn';b.append(el('span','👤'),'حسابي');b.onclick=()=>{const u=firebase.auth().currentUser||{};$('meInfo').replaceChildren(el('h2',u.displayName||'حسابي'),el('p',u.email||''),el('p',currentRole==='owner'?'نوع الحساب: مالك':'نوع الحساب: مستأجر'));go('me')};
+document.querySelector('.bar').append(b);
+$('roleBtn').addEventListener('click',()=>setTimeout(()=>{if(document.body.dataset.view==='me')b.onclick()},500));}
+</script>
+<section id="cmpBox" hidden></section>
+<style>
+body:not([data-role="owner"]) [data-go="add"]{display:none!important}
+body[data-role="tenant"] .ownerOnly{display:none!important}
+body[data-role="owner"][data-view="home"] .top{display:flex!important;justify-content:flex-end}body[data-role="owner"][data-view="home"] .top input{display:none}
+body[data-role="owner"]{--card:#0e3a46;--card2:#0b2c36;--line:#2b7a78;--ink:#f2fffb;--mute:#b5ddd5;background:radial-gradient(circle at 50% 0,#17636b,#0a2a35 45%,#061820)!important}
+[data-theme="light"] body[data-role="owner"]{--card:#fff;--card2:#e6f6f3;--line:#b9ded7;--ink:#0d3138;--mute:#4d6f73;background:linear-gradient(#e0f4f1,#f6fbfa 60%)!important}
+body[data-role="owner"] :is(nav.grid button,.bar,details,#vidFeed article){background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)!important}
+body[data-role="owner"] #roleTitle{background:linear-gradient(135deg,#0f766e,#155e75);border-color:#5eead4;color:#fff}
+[data-theme="light"] body :is(#roleTitle){color:#fff}
+.poster{width:100%;border-radius:12px}#cmpBox{overflow-x:auto;padding:12px}#cmpBox td,#cmpBox th{border:1px solid #888;padding:6px}
+</style>
+<script>
+{const cmp=new Map();
+const num=v=>+v||0, first=a=>num(a.price)+num(a.deposit)+num(a.commission);
+const drawCmp=()=>{const box=$('cmpBox');box.hidden=!cmp.size;box.replaceChildren();if(!cmp.size)return;const t=document.createElement('table');
+for(const [label,f] of [['العقار',a=>a.title],['الإيجار',a=>a.price],['المساحة',a=>a.area],['الغرف',a=>a.rooms],['الدور',a=>a.floor],['التأمين',a=>a.deposit],['الدفعة الأولى',first]]){const tr=t.insertRow();tr.append(el('th',label));for(const a of cmp.values())tr.append(el('td',String(f(a)||'—')))}
+box.append(el('h3','⚖️ المقارنة'),t,btn('مسح المقارنة',()=>{cmp.clear();drawCmp()}))};
+const Q=['المياه والكهرباء والغاز: هل العدادات مستقلة وعليها متأخرات؟','من يدفع الصيانة؟','ما مدة العقد والزيادة السنوية؟','متى يُرد التأمين وبأي شروط؟','هل توجد رطوبة أو تسريب؟','هل صاحب العقار يملك حق التأجير؟'];
+async function poster(a,b){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');x.fillStyle='#081b40';x.fillRect(0,0,1080,1080);
+const src=(a.photos||[])[0];if(src){const i=new Image();i.crossOrigin='anonymous';i.src=src;try{await i.decode();const k=Math.max(1080/i.width,700/i.height);x.save();x.beginPath();x.rect(0,0,1080,700);x.clip();x.drawImage(i,(1080-i.width*k)/2,(700-i.height*k)/2,i.width*k,i.height*k);x.restore()}catch(e){}}
+x.direction='rtl';x.textAlign='center';x.fillStyle='#ffc928';x.font='bold 70px sans-serif';x.fillText('للإيجار: '+a.title,540,800,1000);x.fillStyle='#fff';x.font='55px sans-serif';x.fillText((a.gov||'')+' '+a.place,540,890,1000);x.fillText(a.price+' جنيه • شاغر',540,990,1000);
+const i=document.createElement('img');i.className='poster';i.src=c.toDataURL('image/jpeg',0.9);const l=link('⬇️ تنزيل الملصق',i.src);l.download='shagher.jpg';b.replaceWith(i,l)}
+const ex=extras;extras=(c,a)=>{ex(c,a);if(!a.id)return;
+if(a.price)c.append(el('p','💰 الدفعة الأولى المتوقعة: '+first(a)+' جنيه (إيجار'+(num(a.deposit)?' + تأمين':'')+(num(a.commission)?' + عمولة':'')+')'));
+c.append(btn(cmp.has(a.id)?'✔ في المقارنة':'⚖️ قارن',e=>{if(cmp.has(a.id))cmp.delete(a.id);else if(cmp.size<3)cmp.set(a.id,a);else return alert('المقارنة لثلاثة عقارات كحد أقصى.');e.target.textContent=cmp.has(a.id)?'✔ في المقارنة':'⚖️ قارن';drawCmp()}),
+btn('📋 أسئلة المعاينة',e=>{const u=document.createElement('ul');u.append(...Q.map(q=>el('li',q)));e.target.replaceWith(u)}));
+if(a.ownerId!==uid)return;
+c.append(Object.assign(btn('🖼️ ملصق للنشر',e=>poster(a,e.target)),{className:'ownerOnly'}));
+if((a.status||'متاح')!=='مؤجَّر'&&Date.now()-num(a.confirmedAt||a.at)>30*864e5){const d=el('div','','ownerOnly');const set=async o=>{try{await db.doc('listings/'+a.id).update({...o,vparts:a.vparts||0});d.remove()}catch(e){say('تعذّر التحديث.')}};d.append(el('p','⏰ هل العقار ما زال متاحًا؟'),btn('نعم، متاح',()=>set({confirmedAt:Date.now()})),btn('لا، تم تأجيره',()=>set({status:'مؤجَّر'})));c.prepend(d)}};
+const tag=()=>document.querySelectorAll('#list article,#vidFeed article').forEach(c=>c.querySelectorAll('button,select').forEach(b=>{if(/^(تعديل|حذف$|📊|✔ (الموافقة|التوثيق|التمييز)|إلغاء )/.test(b.textContent)||b.getAttribute('aria-label')==='حالة العقار')b.classList.add('ownerOnly')}));
+for(const id of ['list','vidFeed'])new MutationObserver(tag).observe($(id),{childList:true,subtree:true});tag();render();}
+</script>
+
+
+
+<script>
+/* طبقة الوظائف الإضافية لشاغر: حسابات الأعمال، التوثيق التدريجي، المواعيد، التنبيهات والإحصاءات */
+(()=>{
+ const $=id=>document.getElementById(id), safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const sayHub=t=>{const m=$('msg');if(m)m.textContent=t};
+ let confirmation=null,recaptcha=null,hubUnsubs=[];
+ const profileRef=()=>hubReady()?db.doc('users/'+uid):null;
+ function hubReady(){return typeof db!=='undefined'&&!!db&&typeof uid!=='undefined'&&!!uid}
+ function updateKind(){const biz=$('accountKind')?.value==='business';$('businessName').hidden=!biz;$('businessLicense').hidden=!biz}
+ $('accountKind')?.addEventListener('change',updateKind);
+ $('saveBusiness')?.addEventListener('click',async()=>{if(!hubReady())return sayHub('سجّل الدخول أولًا.');const kind=$('accountKind').value,name=$('businessName').value.trim(),license=$('businessLicense').value.trim();if(kind==='business'&&!name)return sayHub('اكتب اسم المكتب أو الشركة.');try{await profileRef().set({accountKind:kind,businessName:name,businessLicense:license,profileUpdatedAt:Date.now()},{merge:true});sayHub('تم حفظ بيانات الحساب.');}catch(e){sayHub('تعذّر الحفظ؛ تحقق من صلاحيات قاعدة البيانات.')}});
+ async function loadProfile(){if(!hubReady())return;try{const d=(await profileRef().get()).data()||{};$('accountKind').value=d.accountKind||'individual';$('businessName').value=d.businessName||'';$('businessLicense').value=d.businessLicense||'';updateKind();$('verifyStatus').textContent='حالة التوثيق: '+(d.verificationStatus==='phone_verified'?'تم تأكيد الهاتف':d.verificationStatus==='review_requested'?'تم إرسال طلب التوثيق للمراجعة':'غير مكتمل');}catch(e){}}
+ $('sendOtp')?.addEventListener('click',async()=>{if(!hubReady())return sayHub('سجّل الدخول أولًا.');const phone=$('verifyPhone').value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone))return $('verifyStatus').textContent='اكتب رقمًا دوليًا صحيحًا مثل +2010xxxxxxxx.';try{if(!recaptcha)recaptcha=new firebase.auth.RecaptchaVerifier('recaptcha-container',{size:'normal'});confirmation=await firebase.auth().currentUser.linkWithPhoneNumber(phone,recaptcha);$('otpCode').hidden=false;$('confirmOtp').hidden=false;$('verifyStatus').textContent='أرسلنا رمز التحقق إلى '+phone+'. أدخله لإكمال التأكيد.';}catch(e){$('verifyStatus').textContent='تعذّر إرسال الرمز. تحقق من إعداد Phone Authentication ونطاق الموقع في Firebase.';try{recaptcha?.clear();recaptcha=null}catch(_){}}});
+ $('confirmOtp')?.addEventListener('click',async()=>{const code=$('otpCode').value.trim();if(!confirmation||!code)return $('verifyStatus').textContent='أدخل الرمز الذي وصلك أولًا.';try{const result=await confirmation.confirm(code);await profileRef().set({phone:$('verifyPhone').value.trim(),phoneVerified:true,verificationStatus:'phone_verified',phoneVerifiedAt:Date.now(),phoneAuthUid:result.user.uid},{merge:true});$('verifyStatus').textContent='تم تأكيد رقم الهاتف بنجاح.';}catch(e){$('verifyStatus').textContent='الرمز غير صحيح أو انتهت صلاحيته. حاول مرة أخرى.';}});
+ // حفظ البحث في حساب المستخدم، وإظهار العناصر المحفوظة.
+ function currentSearch(){return {q:$('q').value.trim(),type:$('type').value,gov:$('gov').value,min:$('min').value,max:$('max').value,areaMin:$('mina').value,areaMax:$('maxa').value,rooms:$('minr').value,furnished:$('fur').value,period:$('per').value,at:Date.now()}}
+ $('saveSearchBtn')?.addEventListener('click',async()=>{if(!hubReady())return sayHub('سجّل الدخول لحفظ البحث.');const data=currentSearch();try{if('Notification'in window&&Notification.permission==='default')await Notification.requestPermission();await db.collection('users').doc(uid).collection('savedSearches').add(data);sayHub('تم حفظ البحث. ستصلك تنبيهات عند توفر عقارات مطابقة إذا سمحت بإشعارات المتصفح.');loadSavedSearches();startSavedSearchAlerts();}catch(e){sayHub('تعذّر حفظ البحث.')}});
+ let alertUnsub=null;
+ function startSavedSearchAlerts(){if(!hubReady()||alertUnsub)return;alertUnsub=db.collection('listings').where('approved','==',true).onSnapshot(async snap=>{try{const searches=await db.collection('users').doc(uid).collection('savedSearches').get();if(searches.empty)return;for(const change of snap.docChanges()){if(change.type!=='added')continue;const a={...change.doc.data(),id:change.doc.id};if(a.ownerId===uid)continue;for(const sd of searches.docs){const q=sd.data(),ok=(!q.type||q.type===a.type)&&(!q.gov||q.gov===a.gov)&&(!q.min||a.price>=+q.min)&&(!q.max||a.price<=+q.max)&&(!q.areaMin||a.area>=+q.areaMin)&&(!q.areaMax||a.area<=+q.areaMax)&&(!q.rooms||a.rooms>=+q.rooms)&&(!q.q||((a.title||'')+' '+(a.place||'')).includes(q.q));if(ok){const key='shagher-alert-'+change.doc.id+'-'+sd.id;if(localStorage.getItem(key))continue;localStorage.setItem(key,'1');if('Notification'in window&&Notification.permission==='granted')new Notification('عقار جديد يناسب بحثك',{body:(a.title||'عقار جديد')+' • '+(a.price||'')+' جنيه',tag:key});}}}}catch(e){}},()=>{});}
+ async function loadSavedSearches(){if(!hubReady())return;const box=$('savedSearches');try{const snap=await db.collection('users').doc(uid).collection('savedSearches').orderBy('at','desc').limit(10).get();box.replaceChildren();if(snap.empty){box.textContent='لا توجد عمليات بحث محفوظة بعد.';return}snap.forEach(doc=>{const d=doc.data(),line=document.createElement('div');line.className='acts';const title=[d.q,d.type,d.gov].filter(Boolean).join(' • ')||'بحث عقاري';const b=document.createElement('button');b.textContent='🔎 '+title;b.onclick=()=>{for(const [id,key] of [['q','q'],['type','type'],['gov','gov'],['min','min'],['max','max'],['mina','areaMin'],['maxa','areaMax'],['minr','rooms'],['fur','furnished'],['per','period']])if($(id))$(id).value=d[key]||'';document.body.dataset.view='home';render();window.scrollTo(0,0)};const del=document.createElement('button');del.textContent='حذف';del.onclick=async()=>{await doc.ref.delete();loadSavedSearches()};line.append(b,del);box.append(line)});}catch(e){box.textContent='تعذّر تحميل عمليات البحث.'}}
+ // المواعيد: طلب من صفحة الإعلان مع تاريخ/وقت، قبول أو رفض من المالك.
+ window.requestShagherViewing=async(listing)=>{if(!hubReady())return sayHub('سجّل الدخول أولًا.');const date=prompt('اكتب تاريخ المعاينة (مثال 2027-01-05):');if(!date)return;const time=prompt('اكتب الوقت المناسب (مثال 17:30):');if(!time)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return sayHub('صيغة التاريخ أو الوقت غير صحيحة.');try{await db.collection('appointments').add({listingId:listing.id,listingTitle:listing.title,ownerId:listing.ownerId,tenantId:uid,date,time,status:'pending',createdAt:Date.now()});sayHub('تم إرسال طلب المعاينة إلى المالك.');loadAppointments()}catch(e){sayHub('تعذّر إرسال طلب المعاينة.')}};
+ async function loadAppointments(){if(!hubReady())return;const box=$('appointmentsList');try{const [as,bs]=await Promise.all([db.collection('appointments').where('tenantId','==',uid).get(),db.collection('appointments').where('ownerId','==',uid).get()]);const docs=[...new Map([...as.docs,...bs.docs].map(d=>[d.id,d])).values()].sort((a,b)=>(b.data().createdAt||0)-(a.data().createdAt||0));box.replaceChildren();if(!docs.length){box.textContent='لا توجد مواعيد حتى الآن.';return}docs.forEach(doc=>{const a=doc.data(),row=document.createElement('article');row.append(document.createTextNode((a.listingTitle||'عقار')+' • '+a.date+' • '+a.time+' • '+(a.status==='accepted'?'مقبول':a.status==='rejected'?'مرفوض':'قيد الانتظار')));if(a.ownerId===uid&&a.status==='pending'){const accept=document.createElement('button');accept.textContent='قبول';accept.onclick=async()=>{await doc.ref.update({status:'accepted',updatedAt:Date.now()});loadAppointments()};const reject=document.createElement('button');reject.textContent='رفض';reject.onclick=async()=>{await doc.ref.update({status:'rejected',updatedAt:Date.now()});loadAppointments()};row.append(accept,reject)}box.append(row)})}catch(e){box.textContent='تعذّر تحميل المواعيد.'}}
+ async function loadStats(){if(!hubReady()||currentRole!=='owner')return;const box=$('ownerStats');try{const mineSnap=await db.collection('listings').where('ownerId','==',uid).get();let views=0,interests=0;for(const doc of mineSnap.docs){const [v,c]=await Promise.all([doc.ref.collection('views').get(),Promise.resolve({size:chats.filter(x=>x.listing===doc.id).length})]);views+=v.size;interests+=c.size}box.textContent='إعلاناتك: '+mineSnap.size+' • مشاهدات مسجلة: '+views+' • محادثات مهتمة: '+interests;}catch(e){box.textContent='إحصاءات الإعلانات تظهر بعد تفعيل صلاحيات القراءة.'}}
+ // إضافة طلب معاينة فعلي لزر الإعلان بدل الاكتفاء برسالة داخل المحادثة.
+ const oldExtras=window.extras;
+ if(typeof oldExtras==='function')window.extras=function(card,a){oldExtras(card,a);if(!a?.id||!hubReady()||a.ownerId===uid)return;const buttons=card.querySelectorAll('button');for(const b of buttons)if(b.textContent.includes('طلب معاينة')){b.onclick=()=>window.requestShagherViewing(a);break}};
+ // تحميل بيانات الحساب بعد اكتمال Firebase، ومزامنتها عند التنقل إلى حسابي.
+ let tries=0;const timer=setInterval(()=>{tries++;if(hubReady()){clearInterval(timer);loadProfile();loadSavedSearches();loadAppointments();loadStats();startSavedSearchAlerts();}if(tries>80)clearInterval(timer)},500);
+ $('meBtn')?.addEventListener('click',()=>{loadProfile();loadSavedSearches();loadAppointments();loadStats()});
+})();
+</script>
+
 </body>
 </html>
